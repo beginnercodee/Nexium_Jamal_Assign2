@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "Nexium Summarizer",
-  description: "Summarize any blog with AI + Urdu translation",
+  description: "Explore two built-in bilingual blog summaries with browser-local history",
   keywords: ["AI", "Urdu", "Blog", "Summarizer", "Supabase", "MongoDB"],
   authors: [{ name: "Jamal Nadeem" }],
 };

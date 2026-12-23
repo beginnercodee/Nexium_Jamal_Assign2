@@ -6,190 +6,82 @@ import { Card, CardContent } from "@/components/ui/card";
 import { toast, Toaster } from "sonner";
 import { Trash2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import supabase from "@/lib/supabase";
+import { DEMO_SAMPLES, DEMO_STORAGE_KEY, isSampleUrl, readHistory, saveSample, deleteSample, type SampleUrl } from "@/lib/demo-history";
 import ThemeToggle from "@/components/ThemeToggle";
-import SummarySkeleton from "@/components/ui/SummarySkeleton";
 import ParticlesBG from "@/components/ParticlesBG";
 
-type Summary = {
-  id: number;
-  url: string;
-  summary: string;
-};
-
-const urduDict: Record<string, string> = {
-  this: "یہ",
-  blog: "بلاگ",
-  discusses: "بیان کرتا ہے",
-  how: "کیسے",
-  daily: "روزانہ",
-  mindfulness: "ذہنی سکون",
-  practices: "مشقیں",
-  like: "جیسے",
-  meditation: "مراقبہ",
-  improve: "بہتر بناتی ہیں",
-  mental: "ذہنی",
-  health: "صحت",
-  and: "اور",
-  reduce: "کم کرتی ہیں",
-  stress: "تناؤ",
-};
-
-const summarizeBlog = (content: string) => {
-  const firstSentence = content.split(".")[0];
-  return `${firstSentence.trim()}. (AI Summary)`;
-};
-
-const predefinedSummaries: Record<string, { summary: string; urdu: string }> = {
-  "https://example.com/blog1": {
-    summary:
-      "This blog explores how early rising boosts productivity through structure and focus. (AI Summary)",
-    urdu: "یہ بلاگ بتاتا ہے کہ جلدی اٹھنا کس طرح نظم و ضبط اور توجہ کے ذریعے پیداواریت کو بڑھاتا ہے۔",
-  },
-  "https://example.com/blog2": {
-    summary:
-      "This blog discusses the impact of digital detox on mental clarity and overall well-being. (AI Summary)",
-    urdu: "یہ بلاگ ڈیجیٹل ڈٹاکس کے ذہنی وضاحت اور مجموعی صحت پر اثرات پر روشنی ڈالتا ہے۔",
-  },
-};
-
-
-const translateToUrdu = (text: string): string => {
-  return text
-    .split(" ")
-    .map((word) => {
-      const clean = word.toLowerCase().replace(/[^a-z]/g, "");
-      return urduDict[clean] || word;
-    })
-    .join(" ");
-};
+const browserStorage = () => window.localStorage;
 
 export default function Home() {
   const [url, setUrl] = useState("");
   const [summary, setSummary] = useState("");
   const [urduTranslation, setUrduTranslation] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const [showBanner, setShowBanner] = useState(false);
-  const [savedSummaries, setSavedSummaries] = useState<Summary[]>([]);
+  const [notSaved, setNotSaved] = useState(false);
+  const [savedSummaries, setSavedSummaries] = useState<SampleUrl[]>([]);
   const summaryRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    fetchSummaries();
+    const refresh = () => {
+      const result = readHistory(browserStorage);
+      if (result.ok) setSavedSummaries(result.urls);
+    };
+    refresh();
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === DEMO_STORAGE_KEY || event.key === null) refresh();
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  const fetchSummaries = async () => {
-    const { data, error } = await supabase
-      .from("summaries")
-      .select("*")
-      .order("id", { ascending: false });
+  useEffect(() => {
+    if (!showBanner) return;
+    const timer = window.setTimeout(() => setShowBanner(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [showBanner]);
 
-    if (error) {
-      console.error("Error fetching summaries:", error.message);
-    } else {
-      setSavedSummaries(data);
+  useEffect(() => {
+    if (summary) summaryRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [summary]);
+
+  const handleDelete = (sampleUrl: SampleUrl) => {
+    if (!window.confirm("Are you sure you want to delete this summary?")) return;
+    const result = deleteSample(browserStorage, sampleUrl);
+    if (!result.ok) {
+      toast.error("Could not update browser history. Please try again.");
+      return;
     }
+    setSavedSummaries(result.urls);
+    toast.success("Summary deleted from this browser.");
   };
 
-  const handleDelete = async (id: number, url: string) => {
-  const confirm = window.confirm("Are you sure you want to delete this summary?");
-  if (!confirm) return;
-
-  const { error } = await supabase.from("summaries").delete().eq("id", id);
-
-  const mongoDelete = await fetch("/api/delete-content", {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
-  });
-
-  if (error || !mongoDelete.ok) {
-    toast.error("Failed to fully delete summary", {
-      description: "It may still exist in one database.",
-    });
-  } else {
-    toast.success("Summary deleted from both MongoDB and Supabase!");
-    setSavedSummaries((prev) => prev.filter((item) => item.id !== id));
-  }
-};
-
-
-  const handleSubmit = async () => {
-    if (!url.trim()) {
-  toast.error("Please enter a valid blog URL.");
-  return;
-}
-
-    const staticEntry = predefinedSummaries[url.trim()];
-if (staticEntry) {
-  setSummary(staticEntry.summary);
-  setUrduTranslation(staticEntry.urdu);
-
-  const { error } = await supabase
-    .from("summaries")
-    .insert([{ url, summary: staticEntry.summary }]);
-
-  await fetch("/api/save-content", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url, content: staticEntry.summary }),
-  });
-
-  if (error) {
-    toast.error("Failed to save static summary to Supabase.");
-  } else {
-    toast.success("Static summary saved successfully!");
-    fetchSummaries();
-    setShowBanner(true);
-    setTimeout(() => setShowBanner(false), 3000);
-  }
-
-  setUrl("");
-  return;
-}
-
-    setSummary("");
-    setUrduTranslation("");
-
-    setIsLoading(true);
-
-    // Simulate fallback blog content summary
-const fallbackContent = `
-  Mindfulness has become a major focus in recent years. 
-  It helps people manage stress, increase focus, and improve emotional health.
-`;
-
-const fallbackSummary = summarizeBlog(fallbackContent);
-const translated = translateToUrdu(fallbackSummary);
-
-setSummary(fallbackSummary);
-setUrduTranslation(translated);
-
-const { error } = await supabase
-  .from("summaries")
-  .insert([{ url, summary: fallbackSummary }]);
-
-
-setUrl("");
-
-
-    setTimeout(() => {
-      summaryRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, 300);
-    if (error) {
-      toast.error("Saved to MongoDB but failed to save to Supabase!", {
-        description: "You may want to check your Supabase configuration!",
-      });
-    } else {
-      toast.success("Saved to Supabase + MongoDB!", {
-        description: "Your summary is stored securely.",
-      });
-      fetchSummaries();
-      setShowBanner(true);
-      setTimeout(() => setShowBanner(false), 3000);
+  const handleSubmit = () => {
+    const sampleUrl = url.trim();
+    if (!isSampleUrl(sampleUrl)) {
+      setSummary("");
+      setUrduTranslation("");
+      setShowBanner(false);
+      setNotSaved(false);
+      toast.info("Choose one of the two demo URLs. This demo does not fetch live blogs.");
+      return;
     }
 
+    const sample = DEMO_SAMPLES[sampleUrl];
+    setSummary(sample.summary);
+    setUrduTranslation(sample.urdu);
     setUrl("");
-    setIsLoading(false);
+
+    const result = saveSample(browserStorage, sampleUrl);
+    if (result.ok) {
+      setSavedSummaries(result.urls);
+      setNotSaved(false);
+      setShowBanner(true);
+      toast.success("Sample summary saved in this browser.");
+    } else {
+      setShowBanner(false);
+      setNotSaved(true);
+      toast.info("Summary ready. Not saved because browser storage is unavailable.");
+    }
   };
 
   return (
@@ -243,19 +135,21 @@ setUrl("");
 
               {showBanner && (
                 <div className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 text-sm px-4 py-2 rounded-lg shadow-md transition">
-                  ✅Blog summarized and saved successfully!
+                  ✅ Sample summary saved in this browser!
                 </div>
               )}
 
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
-                🔗 Enter a blog URL to summarize:
+                🔗 Enter a demo blog URL:
               </h2>
+
+              <p className="text-sm text-gray-700 dark:text-white/90">Interactive sample demo. Uses two built-in summaries and does not fetch live blogs. History stays in this browser.</p>
 
               <div className="space-y-4 sm:space-y-2">
                 <div className="flex flex-col sm:flex-row gap-3">
                 <Input
                   type="url"
-                  placeholder="Enter blog URL"
+                  placeholder="Enter demo blog URL"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   required
@@ -269,16 +163,13 @@ setUrl("");
                 >
                   <motion.button
                     onClick={handleSubmit}
-                    disabled={isLoading}
                     whileTap={{ scale: 0.97 }}
                     className="py-2 px-4 rounded-md bg-gradient-to-r from-purple-600 via-pink-500 to-yellow-400 text-white shadow-md w-full sm:w-auto button font-semibold"
                   >
-                    {isLoading ? "Summarizing..." :"🚀 Summarize"}
+                    🚀 Summarize
                   </motion.button>
                 </motion.div>
 
-                {/* Show shimmer loader below the button */}
-                {isLoading && <SummarySkeleton />}
                 </div>
               </div>
 
@@ -325,7 +216,7 @@ setUrl("");
               <Card className="mt-6 bg-white/80 dark:bg-black/30 rounded-xl shadow-lg backdrop-blur-md animate-glow-border">
                 <CardContent className="space-y-3 p-6">
                   <h2 className="text-lg font-semibold text-gray-800 dark:text-white animate-gradient-shimmer">
-                    📝 AI Summary:
+                    📝 Sample Summary:
                   </h2>
                   <motion.p
                     className="p-3 rounded-md bg-gray-50 dark:bg-white/10 backdrop-blur text-sm text-gray-700 dark:text-gray-100 border border-gray-200 dark:border-white/20"
@@ -340,13 +231,14 @@ setUrl("");
                   >
                     {urduTranslation}
                   </motion.p>
+                  {notSaved && <p role="status" className="text-sm text-gray-700 dark:text-white/90">Not saved; you can still view this summary.</p>}
                 </CardContent>
               </Card>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {savedSummaries.length === 0 && !isLoading && (
+        {savedSummaries.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -375,13 +267,13 @@ setUrl("");
                 <Card className="bg-white/80 dark:bg-black/30 rounded-xl backdrop-blur-md border border-gray-200 dark:border-white/10 shadow-lg transition-shadow animate-glow-border">
                   <CardContent className="p-4 space-y-3">
                     <h2 className="text-lg font-semibold text-gray-800 dark:text-white animate-gradient-shimmer">
-                      📚 Saved Summaries:
+                      📚 Saved in this browser:
                     </h2>
 
                     <AnimatePresence>
-                      {savedSummaries.map((summary, index) => (
+                      {savedSummaries.map((sampleUrl, index) => (
                         <motion.div
-                          key={summary.id}
+                          key={sampleUrl}
                           initial={{ opacity: 0, y: 20 }}
                           whileInView={{ opacity: 1, y: 0 }}
                           viewport={{ once: true }}
@@ -393,19 +285,19 @@ setUrl("");
                             dark:hover:shadow-pink-500/30 transition-all"
                         >
                           <a
-                            href={summary.url}
+                            href={sampleUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-sm font-medium text-blue-600 dark:text-blue-400 underline break-words hover:text-blue-800 dark:hover:text-blue-300"
                           >
-                            {summary.url}
+                            {sampleUrl}
                           </a>
                           <p className="text-sm mt-2 text-gray-800 dark:text-gray-100 transition duration-300 break-words">
-                            {summary.summary}
+                            {DEMO_SAMPLES[sampleUrl].summary}
                           </p>
 
                           <motion.button
-                            onClick={() => handleDelete(summary.id, summary.url)}
+                            onClick={() => handleDelete(sampleUrl)}
                             whileHover={{ scale: 1.2, opacity: 1 }}
                             transition={{ type: "spring", stiffness: 300 }}
                             className="absolute top-2 right-2 text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition opacity-0 group-hover:opacity-100"
@@ -423,7 +315,7 @@ setUrl("");
           </AnimatePresence>
         )}
 
-        {!isLoading && savedSummaries.length === 0 && (
+        {savedSummaries.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -432,7 +324,7 @@ setUrl("");
           >
             <p className="text-xl font-semibold">🕊️ No saved summaries yet</p>
             <p className="text-sm animate-pulse">
-              Start by entering a blog URL and hitting summarize!
+              Choose a demo URL and hit summarize!
             </p>
           </motion.div>
         )}
