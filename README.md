@@ -18,8 +18,8 @@ An interactive bilingual blog-summary portfolio demo built during my Nexium Tech
 
 | Layer | Current public demo |
 | --- | --- |
-| Application | Next.js 15 App Router, React 19, TypeScript |
-| UI | Tailwind CSS 4, shadcn/ui components, Framer Motion, tsParticles, Lucide, Sonner |
+| Application | Next.js 15.5.31 App Router, React 19.2.9, TypeScript |
+| UI | Tailwind CSS 4.3.5, shadcn/ui components, Framer Motion, tsParticles, Lucide, Sonner |
 | History | Browser localStorage with validated sample identifiers |
 | Theme | next-themes |
 | Deployment | Vercel |
@@ -28,7 +28,7 @@ Supabase relational storage and MongoDB document storage were demonstrated in th
 
 ## Getting started
 
-Use Node.js 22.18+ (Node.js 24 also works for the TypeScript-based tests) and pnpm compatible with lockfile version 9. No `.env` file or credentials are required for the public demo.
+Use Node.js 22.18+ (Node.js 24 also works for the TypeScript-based tests) and pnpm compatible with lockfile version 9 (tested with pnpm 11.25.0). No `.env` file or credentials are required for the public demo.
 
 ```sh
 git clone https://github.com/beginnercodee/Nexium_Jamal_Assign2.git
@@ -54,7 +54,8 @@ tests/                 # Storage unit tests and browser smoke tests
 ## Verification and maintenance
 
 ```sh
-node --test tests/demo-history.test.mjs
+pnpm test
+pnpm lint
 pnpm exec tsc --noEmit
 pnpm build
 pnpm start
@@ -76,11 +77,11 @@ python tests/demo-browser.py
 
 The browser suite checks both samples, reload/delete behavior, dark/mobile rendering, unsupported URLs, storage failures and the absence of external/API requests. The two removed legacy API routes are checked for 404 responses on the **local** preview. Use `DEMO_BASE_URL` to change the local test URL, or `CHROMIUM_EXECUTABLE` for an existing browser executable.
 
-Keep the pnpm lockfile committed and run `pnpm audit` before releases; review and test compatible dependency updates instead of applying blind forced upgrades.
+Keep the pnpm lockfile and `pnpm-workspace.yaml` committed. Run `pnpm audit --prod` and `pnpm audit` before releases. The December 2026 maintenance update removes unused cloud SDKs from the active dependency graph and pins patched transitive dependencies. The full audit still reports development-only moderate findings in ESLint dependencies; avoid forced incompatible upgrades without testing.
 
 ## Deployment
 
-Deploy the main branch on Vercel using the Next.js framework preset and the pnpm lockfile. Install with `pnpm install --frozen-lockfile --ignore-scripts` and build with `pnpm build`. Existing database environment variables are unused in the public build. Deploying does not migrate, modify or delete the historical cloud records.
+Deploy the main branch on Vercel using the Next.js framework preset and the pnpm lockfile. Install with `pnpm install --frozen-lockfile --ignore-scripts` and build with `pnpm build`. Cloud SDKs are deliberately excluded from the public package manifest; any historical database environment variables are unused in the public build. Deploying does not migrate, modify or delete the historical cloud records.
 
 ## Legacy cloud implementation
 
