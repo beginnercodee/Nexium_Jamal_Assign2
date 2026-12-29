@@ -1,32 +1,57 @@
-# Nexium Summarizer
+# The Summarizer
 
-An interactive bilingual blog summary sample demo built with Next.js, React,
-TypeScript, Tailwind, Framer Motion and the original glassmorphic UI.
+An interactive bilingual blog-summary portfolio demo built during my Nexium Technologies internship (July–August 2025). The current public version preserves the original interface without depending on a cloud database that can pause when inactive.
 
-## Public portfolio demo
+[Live demo](https://nexium-blog-summariser.vercel.app/) · [Portfolio](https://jamalnadeem.com/) · [Original cloud integration](legacy-cloud/README.md)
 
-- Choose Productivity Blog or Mindfulness Blog, then Summarize.
-- Both English and Urdu summaries are predefined examples, not live AI
-  generation or web scraping. Unsupported URLs show an honest message.
-- History is saved in the current browser only (two known sample IDs).
-  Reload restores saved samples; deletion affects only this browser.
-- If browser storage is blocked, the sample remains visible and a clear
-  message says that it was not saved. No false cloud-save confirmation.
-- The public build needs **no Supabase, MongoDB or AI credentials**. It
-  sends no database requests, even if both cloud databases are paused.
-- The original styling, cards, animations, particles and theme are retained.
+## What you can try
 
-## Run
+- Choose **Productivity Blog** or **Mindfulness Blog**, then select **Summarize**.
+- View both English and Urdu example summaries.
+- Save, reload and delete sample history in your own browser. Repeated samples are de-duplicated.
+- Switch between light and dark themes; the responsive glassmorphic interface includes animated cards and a particle background.
+- Unsupported URLs are rejected. If browser storage is unavailable, the example remains visible with an explicit not-saved message.
 
-Use Node.js 22 or newer and pnpm with support for lockfile version 9.
-The original npm lockfile was out of sync; pnpm is the canonical lockfile.
+**Demo scope:** the two summaries are predefined examples, not live AI generation or web scraping. Only the known fictional sample URLs are persisted locally. The public app does not read or write Supabase or MongoDB and needs no database or AI credentials. Browser history is not synchronized across devices.
+
+## Technology
+
+| Layer | Current public demo |
+| --- | --- |
+| Application | Next.js 15 App Router, React 19, TypeScript |
+| UI | Tailwind CSS 4, shadcn/ui components, Framer Motion, tsParticles, Lucide, Sonner |
+| History | Browser localStorage with validated sample identifiers |
+| Theme | next-themes |
+| Deployment | Vercel |
+
+Supabase relational storage and MongoDB document storage were demonstrated in the original internship version and are retained as archived work, not active public services.
+
+## Getting started
+
+Use Node.js 22.18+ (Node.js 24 also works for the TypeScript-based tests) and pnpm compatible with lockfile version 9. No `.env` file or credentials are required for the public demo.
 
 ```sh
+git clone https://github.com/beginnercodee/Nexium_Jamal_Assign2.git
+cd Nexium_Jamal_Assign2
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm dev
 ```
 
-Open http://localhost:3000. No environment file is needed.
+Open [http://localhost:3000](http://localhost:3000). Use the provided sample buttons, not arbitrary real blog URLs.
+
+## Project structure
+
+```text
+src/
+  app/                 # App Router page, layout and styles
+  components/          # Shared UI, particles and theme controls
+  lib/demo-history.ts  # Samples, validation and local history
+legacy-cloud/          # Archived source and historical cloud documentation
+public/                # Static assets
+tests/                 # Storage unit tests and browser smoke tests
+```
+
+## Verification and maintenance
 
 ```sh
 node --test tests/demo-history.test.mjs
@@ -35,40 +60,36 @@ pnpm build
 pnpm start
 ```
 
-The storage tests use Node.js 22.18+ (or Node.js 24) for TypeScript stripping.
-The optional end-to-end browser checks in `tests/demo-browser.py` need
-Python Playwright and Chromium. Start the production build with
-`pnpm start --port 3034` first, then run `python tests/demo-browser.py`;
-set `DEMO_BASE_URL` if using a different port, and
-`CHROMIUM_EXECUTABLE` if Chromium is installed outside Playwright.
+The nine storage unit tests cover validation, persistence, de-duplication, removal, isolated storage, malformed values, storage errors and bilingual content.
 
-## Original dual-database implementation
+For optional browser smoke tests, install Python Playwright and a Chromium browser, then run:
 
-The original Nexium internship project demonstrated Supabase relational
-storage and MongoDB document storage. Its original clients, routes, page
-source and historical README are preserved in [legacy-cloud](legacy-cloud/README.md)
-and Git history. Those endpoints are **not** deployed by this public demo.
-Existing cloud records and schema are untouched; this is not a database
-migration. The original integration should only be restored behind proper
-authentication and scoped authorization.
+```sh
+# Terminal 1, after pnpm build
+pnpm start --port 3034
 
-The cloud project can still pause on free tiers, but that no longer affects
-the portfolio visitors. Do not claim that this sample demo generates actual
-AI summaries or stores visitor history in either cloud database.
+# Terminal 2
+python -m pip install playwright
+python -m playwright install chromium
+python tests/demo-browser.py
+```
 
-Suggested portfolio description after deployment:
-> Interactive bilingual blog-summary demo with browser-local history.
-> Original Nexium internship project demonstrates Supabase and MongoDB integration.
+The browser suite checks both samples, reload/delete behavior, dark/mobile rendering, unsupported URLs, storage failures and the absence of external/API requests. The two removed legacy API routes are checked for 404 responses on the **local** preview. Use `DEMO_BASE_URL` to change the local test URL, or `CHROMIUM_EXECUTABLE` for an existing browser executable.
+
+Keep the pnpm lockfile committed and run `pnpm audit` before releases; review and test compatible dependency updates instead of applying blind forced upgrades.
 
 ## Deployment
 
-Review this branch and its production preview before merging. Any existing
-Vercel database environment variables are unused and can remain in place
-for this preview; no secrets are required. Ensure the Vercel Install Command
-uses `pnpm install --frozen-lockfile --ignore-scripts`. Deploying the app does not modify either
-database. Removing or securing external public database policies is a
-separate configuration task (not performed by this patch).
+Deploy the main branch on Vercel using the Next.js framework preset and the pnpm lockfile. Install with `pnpm install --frozen-lockfile --ignore-scripts` and build with `pnpm build`. Existing database environment variables are unused in the public build. Deploying does not migrate, modify or delete the historical cloud records.
 
-## Author
+## Legacy cloud implementation
 
-Jamal Nadeem ([GitHub](https://github.com/beginnercodee)). MIT license.
+The [legacy-cloud archive](legacy-cloud/README.md) preserves original Supabase history, MongoDB content storage and original code/documentation. Archived source uses `.ts.txt` and `.tsx.txt` extensions so Next.js does not compile those endpoints. The original implementation is also retained in [Git history](https://github.com/beginnercodee/Nexium_Jamal_Assign2/tree/779889e6005944107ee336010b16f4dc192f40f6).
+
+Do not restore the original public endpoints or broad database permissions unchanged: a protected cloud deployment requires authentication, per-user authorization, scoped policies, consistent cross-database writes, input validation and rate limits. Database policies and existing records are separate from this portfolio demo and have not been audited here.
+
+## Author and license
+
+Jamal Nadeem · [GitHub](https://github.com/beginnercodee) · [Portfolio](https://jamalnadeem.com/)
+
+Licensed under the [MIT License](LICENSE).
