@@ -77,7 +77,7 @@ python tests/demo-browser.py
 
 The browser suite checks both samples, reload/delete behavior, dark/mobile rendering, unsupported URLs, storage failures and the absence of external/API requests. The two removed legacy API routes are checked for 404 responses on the **local** preview. Use `DEMO_BASE_URL` to change the local test URL, or `CHROMIUM_EXECUTABLE` for an existing browser executable.
 
-Keep the pnpm lockfile and `pnpm-workspace.yaml` committed. Run `pnpm audit --prod` and `pnpm audit` before releases. The December 2026 maintenance update removes unused cloud SDKs from the active dependency graph and pins patched transitive dependencies. The full audit still reports development-only moderate findings in ESLint dependencies; avoid forced incompatible upgrades without testing.
+Keep the pnpm lockfile and `pnpm-workspace.yaml` committed. Run `pnpm audit --prod` and `pnpm audit` before releases. The December 2026 maintenance update removes unused cloud SDKs from the active dependency graph and pins patched transitive dependencies. A follow-up update refreshes the TypeScript ESLint tooling and patched filesystem and glob-matching dependencies; both production and full dependency audits report zero known vulnerabilities as of December 30, 2026.
 
 ## Deployment
 
