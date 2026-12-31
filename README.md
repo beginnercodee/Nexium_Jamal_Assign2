@@ -61,6 +61,17 @@ pnpm build
 pnpm start
 ```
 
+If a fresh pnpm 11 installation reports that ESLint cannot resolve a transitive plugin such as `eslint-plugin-react-hooks`, run lint and build with pnpm’s internal hoist directory on `NODE_PATH`. From a Bash-compatible shell:
+
+```sh
+export NODE_PATH="$PWD/node_modules/.pnpm/node_modules"
+pnpm lint
+pnpm build
+unset NODE_PATH
+```
+
+This is a local troubleshooting step for the legacy Next.js ESLint compatibility configuration; it does not require installing additional packages or modifying the lockfile.
+
 The nine storage unit tests cover validation, persistence, de-duplication, removal, isolated storage, malformed values, storage errors and bilingual content.
 
 For optional browser smoke tests, install Python Playwright and a Chromium browser, then run:
